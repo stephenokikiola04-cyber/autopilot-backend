@@ -1,12 +1,17 @@
+
 {
   "name": "autopilot-backend",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "AutoPilot intelligent web registration and testing backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
   },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
+    "cheerio": "^1.0.0",
     "cors": "^2.8.5",
     "express": "^4.21.2"
   }
