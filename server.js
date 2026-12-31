@@ -503,6 +503,65 @@ app.use((req, res) => {
 // START SERVER
 // =====================================
 
+app.get("/api/test-fixture", (req, res) => {
+  res.set("Cache-Control", "no-store");
+
+  res.type("html").send(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <title>AutoPilot Registration Test</title>
+    </head>
+    <body>
+      <h1>Sample Student Registration</h1>
+
+      <form action="/qa-demo-submit" method="POST">
+
+        <label for="fullName">Full Name</label>
+        <input
+          type="text"
+          id="fullName"
+          name="fullName"
+          placeholder="Enter full name"
+          required
+        >
+
+        <label for="email">Email Address</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          autocomplete="email"
+          required
+        >
+
+        <label for="password">Password</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          required
+        >
+
+        <label for="country">Country</label>
+        <select id="country" name="country">
+          <option value="Nigeria">Nigeria</option>
+          <option value="Ghana">Ghana</option>
+        </select>
+
+        <label>
+          <input type="checkbox" name="terms" required>
+          I accept the terms
+        </label>
+
+        <button type="submit">Register</button>
+
+      </form>
+    </body>
+    </html>
+  `);
+});
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`AutoPilot v2.0 running on port ${PORT}`);
 });
