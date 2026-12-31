@@ -26,15 +26,13 @@ const REQUEST_TIMEOUT = 12000;
 
 // =====================================
 // IP ADDRESS SAFETY
-// Prevent requests to private networks
 // =====================================
 
 function isPublicIP(address) {
   const version = net.isIP(address);
 
   if (version === 4) {
-    const parts = address.split(".").map(Number);
-    const [a, b, c] = parts;
+    const [a, b, c] = address.split(".").map(Number);
 
     if (
       a === 0 ||
@@ -77,12 +75,10 @@ function isPublicIP(address) {
 
     const firstGroup = parseInt(ip.split(":")[0] || "0", 16);
 
-    // Only accept globally routable unicast space.
     if (firstGroup < 0x2000 || firstGroup >= 0x4000) {
       return false;
     }
 
-    // Documentation-only IPv6 range.
     if (ip.startsWith("2001:db8:")) {
       return false;
     }
@@ -154,8 +150,6 @@ async function validatePublicUrl(value) {
     throw new Error("This website resolves to an address that cannot be inspected.");
   }
 
-  // Prefer IPv4 when available. Pin the connection to the
-  // validated address to reduce DNS rebinding risk.
   const selected =
     addresses.find(item => item.family === 4) || addresses[0];
 
@@ -164,7 +158,6 @@ async function validatePublicUrl(value) {
 
 // =====================================
 // DOWNLOAD HTML SAFELY
-// Redirects are revalidated every time.
 // =====================================
 
 async function downloadHtml(url, redirectCount = 0) {
@@ -425,82 +418,67 @@ function inspectionRateLimit(req, res, next) {
 // REAL WEBSITE INSPECTION
 // =====================================
 
-app.post(
-  "/api/inspect",
-  inspectionRateLimit,
-  async (req, res) => {
-    const { url } = req.body || {};
+app.post("/api/inspect", inspectionRateLimit, async (req, res) => {
+  const { url } = req.body || {};
 
-    if (!url || typeof url !== "string") {
-      return res.status(400).json({
-        success: false,
-        message: "Please provide a website URL."
-      });
-    }
-
-    if (url.length > 2048) {
-      return res.status(400).json({
-        success: false,
-        message: "The website URL is too long."
-      });
-    }
-
-    try {
-      const initialUrl = new URL(url.trim());
-
-      const page = await downloadHtml(initialUrl);
-      const results = inspectForms(page.html, page.finalUrl);
-
-      return res.json({
-        success: true,
-        inspectionStatus: "completed",
-        website: page.finalUrl,
-        hostname: new URL(page.finalUrl).hostname,
-        httpStatus: page.statusCode,
-        inspectedAt: new Date().toISOString(),
-        ...results,
-        message: results.formCount
-          ? "Website inspected. Registration and other forms were detected."
-          : "Website inspected, but no HTML forms were detected."
-      });
-
-    } catch (error) {
-      const message = error.message || "Website inspection failed.";
-
-      const clientErrorMessages = [
-        "Please provide a valid website URL.",
-        "Only HTTP and HTTPS URLs are supported.",
-        "URLs containing login credentials are not allowed.",
-        "Only standard website ports are supported.",
-        "Private and local network addresses are not allowed.",
-        "This website resolves to an address that cannot be inspected.",
-        "The website hostname could not be resolved."
-      ];
-
-      const status = clientErrorMessages.includes(message) ? 400 : 502;
-
-      return res.status(status).json({
-        success: false,
-        inspectionStatus: "failed",
-        message
-      });
-    }
+  if (!url || typeof url !== "string") {
+    return res.status(400).json({
+      success: false,
+      message: "Please provide a website URL."
+    });
   }
-);
 
-// =====================================
-// UNKNOWN API ROUTES
-// =====================================
+  if (url.length > 2048) {
+    return res.status(400).json({
+      success: false,
+      message: "The website URL is too long."
+    });
+  }
 
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: "AutoPilot API route not found."
-  });
+  try {
+    const initialUrl = new URL(url.trim());
+
+    const page = await downloadHtml(initialUrl);
+    const results = inspectForms(page.html, page.finalUrl);
+
+    return res.json({
+      success: true,
+      inspectionStatus: "completed",
+      website: page.finalUrl,
+      hostname: new URL(page.finalUrl).hostname,
+      httpStatus: page.statusCode,
+      inspectedAt: new Date().toISOString(),
+      ...results,
+      message: results.formCount
+        ? "Website inspected. Registration and other forms were detected."
+        : "Website inspected, but no HTML forms were detected."
+    });
+
+  } catch (error) {
+    const message = error.message || "Website inspection failed.";
+
+    const clientErrorMessages = [
+      "Please provide a valid website URL.",
+      "Only HTTP and HTTPS URLs are supported.",
+      "URLs containing login credentials are not allowed.",
+      "Only standard website ports are supported.",
+      "Private and local network addresses are not allowed.",
+      "This website resolves to an address that cannot be inspected.",
+      "The website hostname could not be resolved."
+    ];
+
+    const status = clientErrorMessages.includes(message) ? 400 : 502;
+
+    return res.status(status).json({
+      success: false,
+      inspectionStatus: "failed",
+      message
+    });
+  }
 });
 
 // =====================================
-// START SERVER
+// BUILT-IN REGISTRATION TEST FIXTURE
 // =====================================
 
 app.get("/api/test-fixture", (req, res) => {
@@ -562,7 +540,22 @@ app.get("/api/test-fixture", (req, res) => {
     </html>
   `);
 });
+
+// =====================================
+// UNKNOWN API ROUTES
+// =====================================
+
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "AutoPilot API route not found."
+  });
+});
+
+// =====================================
+// START SERVER
+// =====================================
+
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`AutoPilot v2.0 running on port ${PORT}`);
 });
-
